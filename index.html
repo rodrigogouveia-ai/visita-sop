@@ -296,13 +296,10 @@ function snap(){ sync(); const s={"@ids":root.dataset.ids,"@lang":lang,"@nophoto
   else if(el.classList.contains("photos")) s[key(el)]=[...el.querySelectorAll("img")].map(i=>i.src); }); return s; }
 let dt; function draft(){ clearTimeout(dt); dt=setTimeout(()=>dput(snap()).catch(()=>{}),500); }
 function dropDraft(){ clearTimeout(dt); document.querySelector(".discard")?.remove(); return dput(undefined).catch(()=>{}); }
-// phone app: a new checklist version is taken only while no visit is in progress (a draft would not fit new IDs)
-async function appUpdate(){ if(!navigator.serviceWorker?.controller) return;
-  const r=await fetch("index.html",{cache:"no-store"}); if(!r.ok) return;
-  const c=await caches.open("checklist"), old=await c.match("index.html");
-  if(old&&await old.text()===await r.clone().text()||dirty) return;
-  await c.put("index.html",r); location.reload(); }
-(async()=>{ try{ const s=await dget(); if(!s) return await appUpdate();
+// phone app: each published version comes with a new sw.js, which re-caches the page; an open app reloads into it if nothing was typed
+const hadSW=!!navigator.serviceWorker?.controller;
+navigator.serviceWorker?.addEventListener("controllerchange",()=>{ if(hadSW&&!dirty) location.reload(); });
+(async()=>{ try{ const s=await dget(); if(!s) return;
   if(s["@ids"]&&s["@ids"]!==root.dataset.ids){ say("oldraft",true); return; }  // questions renumbered since: answers would land on the wrong questions
   const want=new Set((s["@added"]||[]).map(x=>x[1]));
   document.querySelectorAll(".q.added").forEach(q=>{ if(!want.has(q.id.slice(1))) q.remove(); });
